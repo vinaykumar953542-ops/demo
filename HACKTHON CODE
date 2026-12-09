@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Campus 3D Digital Twin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --pn: #0d1b2e;
+  --ln: #1e3250;
+  --tx: #e6eef9;
+  --mu: #8fa4c0;
+  --ok: #22d3a0;
+  --rk: #f59e0b;
+  --ft: #ef4444;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  overflow: hidden;
+}
+#stage {
+  position: absolute;
+  inset: 0;
+}
+canvas {
+  display: block;
+  outline: none;
+}
+.lbl {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #0d1b2ecc;
+  border: 1px solid var(--ln);
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 11px;
+}
+.lbl i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.lbl.sel {
+  border-color: #fff;
+}
+.lbl.s {
+  font-size: 10px;
+  padding: 1px 6px;
+  transform: translate(-50%, -130%);
+}
+.lbl.s.bad {
+  border-color: var(--ft);
+  background: #3a0f16e6;
+  font-weight: 600;
+}
+#top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: linear-gradient(#07111fee, #07111f00);
+  pointer-events: none;
+}
+#top b {
+  font-size: 16px;
+}
+#top span {
+  color: var(--mu);
+}
+#top em {
+  font-style: normal;
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--rk);
+  color: var(--rk);
+  border-radius: 12px;
+  font-size: 11px;
+}
+.box {
+  position: absolute;
+  background: #0d1b2ee6;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  padding: 10px;
+  backdrop-filter: blur(6px);
+}
+#left {
+  display: none;
+  left: 10px;
+  top: calc(92px + env(safe-area-inset-top, 0px));
+  width: 210px;
+  max-height: calc(100% - 110px);
+  overflow: auto;
+  z-index: 6;
+}
+#left.open {
+  display: block;
+}
+#left input, #left select {
+  width: 100%;
+  box-sizing: border-box;
+  background: #14263f;
+  color: var(--tx);
+  border: 1px solid var(--ln);
+  border-radius: 7px;
+  padding: 5px;
+  font: inherit;
+}
+#panel {
+  right: 10px;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: 320px;
+  overflow: auto;
+  z-index: 4;
+}
+h4, h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+h3 {
+  font-size: 14px;
+}
+.sub {
+  color: var(--mu);
+  margin: 10px 0 4px;
+}
+button {
+  font: inherit;
+  color: var(--tx);
+  background: #14263f;
+  border: 1px solid var(--ln);
+  border-radius: 7px;
+  padding: 5px 9px;
+  cursor: pointer;
+  margin: 2px 2px 2px 0;
+}
+button:hover {
+  border-color: #5b8def;
+}
+button:focus-visible {
+  outline: 2px solid #5b8def;
+}
+button.on {
+  background: #1d4ed8;
+  border-color: #5b8def;
+}
+.chip {
+  padding: 3px 9px;
+  border-radius: 12px;
+}
+.chip:not(.on) {
+  opacity: 0.55;
+}
+.b {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 9px;
+  color: #06101c;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.b.ok { background: var(--ok); }
+.b.risk { background: var(--rk); }
+.b.fault { background: var(--ft); color: #fff; }
+.ok.msg {
+  border-left: 3px solid var(--ok);
+  padding: 6px 8px;
+  background: #0f2a2a;
+}
+.al {
+  border-left: 3px solid var(--ft);
+  background: #2a1319;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border-radius: 0 6px 6px 0;
+}
+.al b:first-child { color: #fca5a5; }
+.al small { display: block; color: var(--mu); }
+.al p { margin: 4px 0; }
+.al ul { margin: 2px 0 6px; padding-left: 16px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--ln);
+}
+td:last-child { text-align: right; }
+tr.fl td { background: #3b2a0a; }
+.cn {
+  padding: 4px 6px;
+  margin: 3px 0;
+  border-left: 3px solid var(--ok);
+  background: #0a1626;
+  cursor: pointer;
+  border-radius: 0 5px 5px 0;
+}
+.cn.risk { border-color: var(--rk); }
+.cn.fault { border-color: var(--ft); }
+u { cursor: pointer; color: #8fb4ff; }
+.fix {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--rk);
+  background: #2b2208;
+}
+.up {
+  padding: 4px 6px;
+  margin: 3px 0;
+  border-left: 3px solid var(--rk);
+  background: #2b2208;
+}
+.dt {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+#toasts {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: min(420px, calc(100% - 700px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 5;
+}
+.ts {
+  background: #0d1b2ef2;
+  border: 1px solid var(--rk);
+  border-left-width: 4px;
+  border-radius: 8px;
+  padding: 7px 10px;
+  animation: pop 0.25s;
+}
+.ts.fault { border-color: var(--ft); }
+.ts.ok { border-color: var(--ok); }
+@keyframes pop {
+  from { transform: translateY(10px); opacity: 0; }
+}
+#gear {
+  position: absolute;
+  left: 10px;
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  z-index: 6;
+  background: #1d4ed8;
+  border-color: #5b8def;
+  padding: 6px 12px;
+}
+#zm {
+  position: absolute;
+  left: 10px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 6;
+}
+#zm button {
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
+}
+#mon {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  width: max(280px, min(520px, calc(100% - 600px)));
+  background: #0d1b2ef2;
+  border: 1px solid var(--ok);
+  border-radius: 10px;
+  padding: 8px 12px;
+  z-index: 4;
+  font-size: 12px;
+}
+#mon.bad {
+  border-color: var(--ft);
+  background: #2a1319f2;
+}
+.bar {
+  height: 6px;
+  background: #1e3250;
+  border-radius: 3px;
+  margin: 4px 0;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--ft);
+  border-radius: 3px;
+}
+@media (max-width: 760px) {
+  #left {
+    width: auto;
+    right: 10px;
+    top: calc(88px + env(safe-area-inset-top, 0px));
+  }
+  #panel {
+    left: 10px;
+    right: 10px;
+    top: auto;
+    width: auto;
+    max-height: 40%;
+  }
+  #mon {
+    top: calc(88px + env(safe-area-inset-top, 0px));
+    width: calc(100% - 20px);
+  }
+  #toasts {
+    width: calc(100% - 20px);
+    bottom: auto;
+    top: calc(195px + env(safe-area-inset-top, 0px));
+  }
+  #zm {
+    bottom: auto;
+    top: calc(140px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    left: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="top">
+    <b>Smart Campus 3D Digital Twin</b>
+    <span>Monitor · Predict · Prevent</span>
+    <em>Demo data</em>
+  </div>
+  <div class="box" id="left">
+    <h4>Search location</h4>
+    <input id="q" list="dl" placeholder="Block, zone or sensor">
+    <datalist id="dl"></datalist>
+    <div class="sub">System</div>
+    <div id="views"></div>
+    <div class="sub">Simulate a defect</div>
+    <select id="cs"></select>
+    <h4 style="margin-top:8px">View</h4>
+    <button id="rs">Reset view</button>
+    <button id="ar">Auto-rotate</button>
+    <button id="fs">Find faulty sensor</button>
+    <button id="al" class="on">Alert messages</button>
+    <div class="sub">Layers</div>
+    <div id="layers"></div>
+  </div>
+  <div class="box" id="panel"></div>
+  <div id="toasts"></div>
+  <div id="zm">
+    <button id="zi" aria-label="Zoom in">+</button>
+    <button id="zo" aria-label="Zoom out">−</button>
+  </div>
+  <button id="gear">⚙ Settings</button>
+  <div id="mon"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const T = THREE;
+const $ = s => document.querySelector(s);
+
+let W = 1, H = 1;
+let fi = -1;
+let tms = [];
+let tw = null;
+
+const COL = {
+  power: 0xfacc15,
+  water: 0x38bdf8,
+  network: 0xa78bfa,
+  cooling: 0x2dd4bf
+};
+const NAME = {
+  power: 'Electricity',
+  water: 'Water',
+  network: 'Network',
+  cooling: 'Cooling'
+};
+const ST = {
+  ok: 0x22d3a0,
+  risk: 0xf59e0b,
+  fault: 0xef4444
+};
+const STX = {
+  ok: 'Normal',
+  risk: 'At risk',
+  fault: 'Fault'
+};
+const BLK = {
+  ok: 0xeab308,
+  risk: 0xf97316,
+  fault: 0xef4444
+};
+const DOT = {
+  ok: 0x22d3a0,
+  risk: 0xf59e0b,
+  fault: 0xef4444
+};
+
+const N = [
+  { id: 'SUB', name: 'Power grid substation', type: 'power', zone: 'North gate', p: [-22, -14], z: [7, 4, 6], desc: 'Takes 230 V grid supply and distributes it across the campus.', fix: 'Dispatch an electrical crew, isolate the unstable feeder and start the generator.', sn: [['Voltage', 230, 'V', 148], ['Load', 62, '%', 100], ['Frequency', 50, 'Hz', 47.2]] },
+  { id: 'GEN', name: 'Backup generator', type: 'power', zone: 'East service yard', p: [26, 8], z: [6, 3.5, 5], desc: 'Diesel backup that feeds the substation and the water pump.', fix: 'Check fuel and run a test start.', sn: [['Fuel', 87, '%', 15], ['Output', 0, 'kW', 0], ['Engine temp', 34, '°C', 95]] },
+  { id: 'PMP', name: 'Water pump', type: 'water', zone: 'Riverbank side', p: [12, -18], z: [4, 3, 4], desc: 'Boosts water to the tank and the cooling plant.', fix: 'Inspect the motor and breaker, then switch the pump to generator power.', sn: [['Pressure', 3.2, 'bar', 0.4], ['Flow', 42, 'L/min', 0], ['Motor temp', 48, '°C', 86]] },
+  { id: 'TNK', name: 'Water tank 1', type: 'water', zone: 'North block', p: [0, -17], cyl: [3.2, 9], desc: 'Elevated tank that supplies buildings by gravity.', fix: 'Restore pump inflow and open the reserve valve.', sn: [['Level', 98, '%', 20], ['Inflow', 42, 'L/min', 0]] },
+  { id: 'COOL', name: 'Cooling plant', type: 'cooling', zone: 'South block', p: [-4, 15], z: [7, 3.5, 6], desc: 'Chillers that keep the server room at 22 °C. Needs power and water.', fix: 'Check chiller supply and water pressure, then run the standby chiller.', sn: [['Supply temp', 22, '°C', 31], ['Chiller load', 71, '%', 0], ['Water pressure', 3.0, 'bar', 0.5]] },
+  { id: 'SRV', name: 'Server room', type: 'network', zone: 'Central block', p: [8, 3], z: [9, 5, 7], desc: 'Core network and data servers for Wi-Fi and CCTV.', fix: 'Move the racks to UPS, check the feeder breaker and inspect the cable joint.', sn: [['Rack temp', 22, '°C', 34], ['Input voltage', 230, 'V', 148], ['UPS charge', 100, '%', 71]] },
+  { id: 'WIFI', name: 'Wi-Fi hub (main block)', type: 'network', zone: 'West wing', p: [-17, 4], cyl: [6.5, 7], desc: 'Distributes campus Wi-Fi through access points.', fix: 'Check the uplink from the server room and restart the access points.', sn: [['Uptime', 99, '%', 40], ['Clients', 1240, '', 0], ['Signal', -48, 'dBm', -92]] },
+  { id: 'CCTV', name: 'CCTV control room', type: 'network', zone: 'Admin block', p: [19, -6], z: [8, 6, 6], desc: 'Records and monitors 48 cameras across the campus.', fix: 'Check the uplink and switch recording to local storage.', sn: [['Cameras online', 48, '', 31], ['Storage used', 64, '%', 64], ['Bandwidth', 210, 'Mbps', 20]] },
+  { id: 'SMP', name: 'Municipal water inlet / sump', type: 'water', zone: 'South-east gate', p: [24, -28], z: [6, 2.5, 5], desc: 'City water inlet and underground sump. Source of the whole water supply chain.', fix: 'Call the water board, open the borewell reserve and check the inlet valve.', sn: [['Inlet pressure', 2.8, 'bar', 0.3], ['Sump level', 85, '%', 15]] },
+  { id: 'HOST', name: 'Hostel block (water)', type: 'water', zone: 'Hostel zone', p: [-14, -30], z: [9, 5, 6], desc: 'Hostel rooms and bathrooms fed from Tank 1.', fix: 'Restore Tank 1 down-feed and check the hostel booster valve.', sn: [['Water pressure', 2.5, 'bar', 0.3], ['Flow', 30, 'L/min', 0]] },
+  { id: 'ISP', name: 'ISP fibre gateway', type: 'network', zone: 'West gate', p: [-36, -10], z: [4, 3, 4], desc: 'Internet fibre entry point and router. Feeds the core switch in the server room.', fix: 'Check the fibre link and router power, then switch to the 4G/5G backup router.', sn: [['Link status', 100, '%', 0], ['Latency', 12, 'ms', 900]] },
+  { id: 'RCP', name: 'Front office (IP phone)', type: 'network', zone: 'Main entrance', p: [-6, -7], z: [6, 3.5, 5], desc: 'Reception desk with the VoIP phone for parents and visitors.', fix: 'Use the independent backup phone and check the VoIP trunk from the core switch.', sn: [['VoIP registration', 100, '%', 0], ['Call quality', 4.3, 'MOS', 1.2]] },
+  { id: 'CLS', name: 'Smart classrooms', type: 'network', zone: 'Academic wing', p: [-38, 6], z: [8, 4, 6], desc: 'Smart boards and attendance terminals connected by fibre from the core switch.', fix: 'Check the fibre to the core switch and run attendance in offline mode.', sn: [['Smart boards online', 24, '', 0], ['Attendance sync', 100, '%', 0]] }
+];
+
+const E = [
+  { id: 'E1', a: 'GEN', b: 'SUB', t: 'power' }, { id: 'E2', a: 'GEN', b: 'PMP', t: 'power' },
+  { id: 'E3', a: 'SUB', b: 'COOL', t: 'power' }, { id: 'E4', a: 'SUB', b: 'SRV', t: 'power' },
+  { id: 'E5', a: 'PMP', b: 'TNK', t: 'water' }, { id: 'E6', a: 'PMP', b: 'COOL', t: 'water' },
+  { id: 'E7', a: 'COOL', b: 'SRV', t: 'cooling' }, { id: 'E8', a: 'SRV', b: 'WIFI', t: 'network' },
+  { id: 'E9', a: 'SRV', b: 'CCTV', t: 'network' }, { id: 'E10', a: 'SUB', b: 'WIFI', t: 'power' },
+  { id: 'E11', a: 'SUB', b: 'CCTV', t: 'power' }, { id: 'E12', a: 'SMP', b: 'PMP', t: 'water' },
+  { id: 'E13', a: 'TNK', b: 'HOST', t: 'water' }, { id: 'E14', a: 'TNK', b: 'CLS', t: 'water' },
+  { id: 'E15', a: 'ISP', b: 'SRV', t: 'network' }, { id: 'E16', a: 'SRV', b: 'RCP', t: 'network' },
+  { id: 'E17', a: 'SRV', b: 'CLS', t: 'network' }, { id: 'E18', a: 'SUB', b: 'ISP', t: 'power' },
+  { id: 'E19', a: 'SUB', b: 'RCP', t: 'power' }, { id: 'E20', a: 'SUB', b: 'CLS', t: 'power' },
+  { id: 'E21', a: 'WIFI', b: 'CLS', t: 'network' }, { id: 'E22', a: 'WIFI', b: 'RCP', t: 'network' },
+  { id: 'E23', a: 'TNK', b: 'COOL', t: 'water' }
+];
+
+const LBL = {
+  E1: 'Generator changeover feeder', E2: 'Generator emergency feed to pump motor',
+  E3: 'Substation feeder to chiller plant', E4: 'Substation feeder to server-room UPS',
+  E5: 'Pump delivery main to Tank 1', E6: 'Pump make-up line to cooling plant',
+  E7: 'Chilled-air supply to server room', E8: 'Core switch to Wi-Fi hub fibre trunk',
+  E9: 'Core switch to CCTV recorder LAN/PoE trunk', E10: 'Substation feeder to Wi-Fi hub',
+  E11: 'Substation feeder to CCTV room', E12: 'Municipal inlet main to pump suction',
+  E13: 'Tank 1 down-feed to hostel', E14: 'Tank 1 line to smart classrooms',
+  E15: 'ISP fibre uplink to core switch', E16: 'Core switch to front-office VoIP trunk',
+  E17: 'Core switch to smart-classroom fibre', E18: 'Substation feeder to ISP gateway',
+  E19: 'Substation feeder to front office', E20: 'Substation feeder to smart classrooms',
+  E21: 'Wi-Fi hub to smart boards and attendance', E22: 'Wi-Fi hub to front-office IP phone',
+  E23: 'Tank 1 cooling-water line to chiller plant'
+};
+E.forEach(e => { e.l = LBL[e.id]; });
+
+const SC = [
+  { id: 'p1', sys: 'power', name: 'Power fluctuation → UPS drains', sens: ['SUB:0'], warn: ['SRV:2'], title: 'Voltage dip at the substation', msg: 'Supply fell to 148 V. The server-room UPS is running on battery.', act: ['Check the substation feeder and start the generator', 'Confirm UPS runtime and keep only critical loads', 'Inspect the supply before the battery drains'], up: [[12, 'UPS battery runs out. Server room shuts down.'], [15, 'Wi-Fi, smart boards and attendance go offline.']] },
+  { id: 'p2', sys: 'power', name: 'Low generator fuel', sens: ['GEN:0'], title: 'Generator fuel critical (15%)', msg: 'About 75 L left. Backup power may stop during an outage.', act: ['Arrange diesel refuelling now', 'Verify generator readiness', 'Check UPS backup and emergency lighting'], up: [[45, 'Generator stops. The water pump loses backup power.'], [60, 'Lifts and server-room backup are at risk.']] },
+  { id: 'p3', sys: 'water', name: 'Water pump fails', sens: ['PMP:0', 'PMP:1'], warn: ['TNK:0', 'COOL:2', 'SRV:0'], title: 'Pump pressure lost', msg: 'Pressure fell to 0.4 bar. The tank is not refilling and cooling is losing water.', act: ['Switch the pump to generator power', 'Inspect the motor and breaker', 'Prepare standby cooling for the server room'], up: [[25, 'Server-room temperature reaches the 40 °C limit (rising 0.4 °C/min).'], [30, 'Wi-Fi and CCTV recording stop if cooling is not restored.']] },
+  { id: 'p4', sys: 'cooling', name: 'Server room overheats', sens: ['SRV:0', 'COOL:0'], title: 'Server room overheating (34 °C)', msg: 'Cooling has degraded and rack temperature is rising.', act: ['Restore cooling or start standby cooling', 'Confirm local CCTV recording is active', 'Shed non-critical load'], up: [[20, 'Network switches shut down. Wi-Fi fails.'], [25, 'Central CCTV recording stops. Camera local storage must take over.']] },
+  { id: 'p5', sys: 'network', name: 'Wi-Fi down → Front office phone', sens: ['WIFI:0', 'WIFI:2'], title: 'Wi-Fi uptime collapsed', msg: 'The access points lost their uplink.', act: ['Check the uplink from the server room', 'Check core switch and router power', 'Verify access-point status'], up: [[5, 'Wi-Fi service remains unavailable.'], [10, 'Campus devices that depend on Wi-Fi remain disconnected.']] },
+  { id: 'p6', sys: 'power', name: 'Substation voltage failure', sens: ['SUB:0'], warn: ['SUB:1', 'SRV:1', 'WIFI:0', 'CCTV:0'], title: 'Substation voltage outside normal range', msg: 'The substation voltage sensor reports 148 V instead of the nominal 230 V. Downstream power-dependent blocks are highlighted.', act: ['Notify the campus electrical maintenance team', 'Check the backup generator status', 'Monitor server-room UPS charge'], up: [[8, 'Server room and connected network services may be affected.'], [16, 'Cooling, Wi-Fi and CCTV power feeds remain at risk.']] },
+  { id: 'p7', sys: 'cooling', name: 'Cooling plant failure', sens: ['COOL:0', 'COOL:1'], warn: ['SRV:0'], title: 'Cooling plant performance degraded', msg: 'Cooling supply temperature and chiller load indicate a cooling problem. The server room is downstream of the cooling plant.', act: ['Notify the campus facilities team', 'Check cooling plant status and water pressure', 'Monitor server-room rack temperature'], up: [[8, 'Server-room temperature may continue to rise.'], [16, 'Server-room network services may be affected if cooling is not restored.']] },
+  { id: 'p8', sys: 'network', name: 'CCTV control room issue', sens: ['CCTV:0'], title: 'CCTV camera availability reduced', msg: 'The CCTV control-room camera availability sensor is below its nominal value.', act: ['Notify the CCTV monitoring team', 'Check the CCTV control-room connection status', 'Review the camera availability reading'], up: [[8, 'More camera feeds may become unavailable if the issue continues.']] },
+  { id: 'p9', sys: 'power', name: 'Generator failure', sens: ['GEN:0', 'GEN:2'], warn: ['SUB:0', 'PMP:0', 'SRV:2'], title: 'Backup generator condition alert', msg: 'Generator fuel and engine-temperature sensors indicate a backup-power concern. Connected downstream blocks are highlighted.', act: ['Notify the campus facilities team', 'Check generator status and backup readiness', 'Monitor substation and water-pump status'], up: [[8, 'The substation and water pump may lose backup support.'], [16, 'Power-dependent campus services may be affected.']] },
+  { id: 'p10', sys: 'network', name: 'ISP fibre uplink down', sens: ['ISP:0'], warn: ['RCP:0', 'CLS:1', 'WIFI:0'], title: 'Internet fibre link lost', msg: 'The ISP gateway reports no link. Core switch, Wi-Fi, front-office phone and smart classrooms are downstream.', act: ['Check fibre and router power at the ISP gateway', 'Switch to the 4G/5G backup router', 'Use the independent backup phone at reception'], up: [[2, 'Front-office IP phone loses registration.'], [5, 'Cloud attendance and smart boards cannot sync.']] },
+  { id: 'p11', sys: 'water', name: 'Municipal inlet / sump low', sens: ['SMP:1'], warn: ['SMP:0', 'TNK:0', 'HOST:0', 'COOL:2'], title: 'Sump level critical (15%)', msg: 'The water source is almost empty. Pump, Tank 1, hostel and cooling plant lose supply in order.', act: ['Open the borewell reserve', 'Order a water tanker', 'Protect the cooling plant make-up line'], up: [[20, 'Tank 1 runs low and the hostel loses water.'], [35, 'Cooling plant loses make-up water. Server room heats up.']] }
+];
+
+const nb = {}, eb = {};
+N.forEach(n => { nb[n.id] = n; });
+E.forEach(e => { eb[e.id] = e; });
+
+const st = {
+  view: 'all',
+  alerts: true,
+  sc: null,
+  sel: null,
+  selE: null,
+  selS: null,
+  tm: '',
+  lay: { power: 1, water: 1, network: 1, cooling: 1, sensors: 1, names: 1 }
+};
+
+const hx = c => '#' + c.toString(16).padStart(6, '0');
+const sid = (n, i) => n.id + '-S' + (i + 1);
+const faults = () => N.flatMap(n => n.ss.map((q, i) => q === 'fault' ? [n.id, i] : null).filter(Boolean));
+const val = (n, i) => {
+  const s = n.sn[i];
+  if (n.ss[i] === 'fault') return s[3];
+  if (n.ss[i] === 'risk') return +((s[1] + s[3]) / 2).toFixed(1);
+  const j = 1 + Math.sin(performance.now() / 1500 + i) * 0.01;
+  return +(s[1] * (s[1] > 10 ? j : 1)).toFixed(s[1] < 10 ? 1 : 0);
+};
+const dmg = n => n.s === 'fault'
+  ? Math.round(70 + 30 * n.ss.filter(x => x === 'fault').length / n.sn.length)
+  : n.s === 'risk' ? 35 : 0;
+const ST_TXT = n => `<span class="b ${n.s}">${STX[n.s]}</span>`;
+
+function toast(k, h) {
+  if (!st.alerts) return;
+  const d = document.createElement('div');
+  const b = $('#toasts');
+  d.className = 'ts ' + k;
+  d.innerHTML = h;
+  b.prepend(d);
+  setTimeout(() => d.remove(), 11000);
+  while (b.children.length > 4) b.lastChild.remove();
+}
+
+// ---- Three.js Scene ----
+const stage = $('#stage');
+const R = new T.WebGLRenderer({ antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(R.domElement);
+
+const scene = new T.Scene();
+scene.background = new T.Color(0x07111f);
+scene.fog = new T.Fog(0x07111f, 90, 210);
+
+const cam = new T.PerspectiveCamera(50, 1, 0.5, 400);
+const HOME = { p: new T.Vector3(44, 46, 58), t: new T.Vector3(0, 0, 0) };
+cam.position.copy(HOME.p);
+
+const ctl = new T.OrbitControls(cam, R.domElement);
+ctl.enableDamping = true;
+ctl.maxPolarAngle = Math.PI * 0.48;
+ctl.autoRotateSpeed = 0.8;
+ctl.addEventListener('start', () => { tw = null; });
+
+scene.add(new T.HemisphereLight(0x9ec5ff, 0x0a1a2a, 0.9));
+const sun = new T.DirectionalLight(0xffffff, 0.8);
+sun.position.set(30, 60, 20);
+scene.add(sun);
+
+const gr = new T.Mesh(new T.PlaneGeometry(130, 100), new T.MeshStandardMaterial({ color: 0x0b2236 }));
+gr.rotation.x = -Math.PI / 2;
+scene.add(gr);
+
+const grid = new T.GridHelper(130, 26, 0x1e3a5a, 0x12263c);
+grid.position.y = 0.02;
+scene.add(grid);
+
+[[0, -2, 110, 3], [0, 9, 110, 2.4]].forEach(r => {
+  const m = new T.Mesh(new T.PlaneGeometry(r[2], r[3]), new T.MeshBasicMaterial({ color: 0x1a2a3e }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(r[0], 0.05, r[1]);
+  scene.add(m);
+});
+
+[[-30, 16, 8, 5, 7], [30, -18, 7, 4, 6], [-34, -2, 6, 4, 6], [32, 18, 9, 4, 6]].forEach(d => {
+  const m = new T.Mesh(new T.BoxGeometry(d[2], d[3], d[4]), new T.MeshStandardMaterial({ color: 0x22314a }));
+  m.position.set(d[0], d[3] / 2, d[1]);
+  scene.add(m);
+});
+
+let sd = 7;
+const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+for (let i = 0; i < 70; i++) {
+  const x = (rnd() - 0.5) * 120;
+  const z = (rnd() - 0.5) * 90;
+  if (N.some(n => Math.hypot(n.p[0] - x, n.p[1] - z) < 10) || Math.abs(z + 2) < 3 || Math.abs(z - 9) < 3) continue;
+  const t = new T.Mesh(new T.ConeGeometry(1.3, 3.4, 7), new T.MeshStandardMaterial({ color: 0x14532d }));
+  t.position.set(x, 1.7, z);
+  scene.add(t);
+}
+
+const anim = [];
+const dm = new T.MeshStandardMaterial({ color: 0x1f2d44, roughness: 0.7 });
+const gm = new T.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.6, roughness: 0.4 });
+const wn = new T.MeshBasicMaterial({ color: 0xfde68a });
+const wb = new T.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0c4a6e, transparent: true, opacity: 0.8 });
+
+const B = (w, h, d) => new T.BoxGeometry(w, h, d);
+const C = (r, h, t) => new T.CylinderGeometry(t === undefined ? r : t, r, h, 16);
+
+function part(g, geo, mat, x, y, z, o) {
+  const m = new T.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  if (o) Object.assign(m.rotation, o);
+  g.add(m);
+  return m;
+}
+function fan(g, x, y, z, r) {
+  const f = new T.Group();
+  f.position.set(x, y, z);
+  [0, 1].forEach(k => part(f, B(r * 2, 0.12, 0.35), gm, 0, 0, 0, { y: k * 1.571 }));
+  g.add(f);
+  anim.push(t => { f.rotation.y = t / 120; });
+}
+function blink(m, f) {
+  anim.push(t => { m.visible = Math.sin(t / f) > 0; });
+}
+
+function deco(n, g) {
+  const z = n.z, id = n.id, [w, h, d] = z || [0, 0, 0];
+  if (z) part(g, B(w + 2, 0.15, d + 2), dm, 0, 0.08, 0);
+  const house = () => {
+    const mx = Math.max(w, d);
+    const r = part(g, new T.ConeGeometry(mx * 0.75, h * 0.6, 4), n.mat, 0, h + h * 0.3, 0, { y: Math.PI / 4 });
+    r.scale.set(w / mx, 1, d / mx);
+    for (let s = -1; s <= 1; s += 2) {
+      for (let f = 0; f * 2.4 + 1.8 < h; f++) {
+        for (let j = 0; j < Math.floor(w / 2.6); j++) {
+          part(g, B(1, 1, 0.1), wn, -w / 2 + 1.5 + j * 2.6, 1.8 + f * 2.4, s * (d / 2 + 0.06));
+        }
+      }
+    }
+    part(g, B(1.2, 2, 0.12), dm, 0, 1, d / 2 + 0.07);
+  };
+  if (id === 'SUB') {
+    [-1.8, 1.8].forEach(x => {
+      part(g, C(0.9, 2.2), gm, x, h + 1.1, 0);
+      part(g, C(0.2, 1, 0.2), gm, x, h + 2.7, 0);
+    });
+    part(g, C(1, 10, 0.15), gm, w / 2 + 3, 5, 0);
+    part(g, B(5, 0.2, 0.2), gm, w / 2 + 3, 9, 0);
+    blink(part(g, new T.SphereGeometry(0.4), new T.MeshBasicMaterial({ color: 0xef4444 }), w / 2 + 3, 10.4, 0), 300);
+  } else if (id === 'GEN') {
+    part(g, C(0.4, 3), gm, w / 2 - 1, h + 1.5, 0);
+    fan(g, -w / 2 + 1.5, h + 0.1, 0, 1.2);
+    part(g, B(1.5, 1.5, d - 1), gm, -w / 2 - 0.8, 1, 0);
+  } else if (id === 'PMP') {
+    part(g, C(0.9, 3), gm, 0, h + 0.9, 0, { z: 1.571 });
+    part(g, C(0.35, w + 4), wb, 0, 0.9, 0, { z: 1.571 });
+    fan(g, w / 2 + 0.2, h + 0.9, 0, 0.8);
+  } else if (id === 'TNK') {
+    const r = n.cyl[0], th = n.h - n.lift - 0.8;
+    const wt = part(g, C(r * 0.9, th), wb, 0, n.lift + 0.4 + th / 2, 0);
+    n.mat.transparent = true;
+    n.mat.opacity = 0.5;
+    anim.push(() => {
+      const s = Math.max(0.05, val(n, 0) / 100);
+      wt.scale.y = s;
+      wt.position.y = n.lift + 0.4 + th * s / 2;
+    });
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(q => part(g, C(0.3, n.lift), gm, q[0] * r * 0.7, n.lift / 2, q[1] * r * 0.7));
+    part(g, new T.SphereGeometry(r, 20, 10, 0, 6.283, 0, 1.571), gm, 0, n.h, 0);
+    part(g, B(0.15, n.h, 0.15), gm, r + 0.1, n.h / 2, 0);
+    [1.5, n.h - 1.5].forEach(y => part(g, new T.TorusGeometry(r, 0.1, 6, 28), gm, 0, y + (y < 4 ? n.lift - 1.5 : 0), 0, { x: 1.571 }));
+  } else if (id === 'SMP') {
+    part(g, B(w - 1, 0.1, d - 1), wb, 0, h + 0.05, 0);
+    [-1.5, 1.5].forEach(x => part(g, C(0.7, 0.3), gm, x, h + 0.2, 0));
+    anim.push(t => { wb.opacity = 0.65 + 0.15 * Math.sin(t / 400); });
+  } else if (id === 'COOL') {
+    [-2, 0, 2].forEach(x => {
+      part(g, C(0.9, 0.3), dm, x, h + 0.15, 0);
+      fan(g, x, h + 0.35, 0, 0.8);
+    });
+    part(g, C(0.3, w, 0.3), wb, 0, 1, d / 2 + 0.5, { z: 1.571 });
+  } else if (id === 'SRV') {
+    part(g, B(2, 1, 2), gm, -2, h + 0.5, 0);
+    part(g, C(0.1, 3), gm, 2.5, h + 1.5, 0);
+    for (let i = 0; i < 14; i++) {
+      blink(part(g, B(0.5, 0.3, 0.1), new T.MeshBasicMaterial({ color: i % 3 ? 0x22d3a0 : 0x38bdf8 }), -w / 2 + 1 + (i % 7) * (w - 2) / 6, 1.2 + Math.floor(i / 7) * 1.6, d / 2 + 0.06), 180 + i * 37);
+    }
+  } else if (id === 'WIFI') {
+    const r = n.cyl[0];
+    part(g, C(0.25, 6, 0.15), gm, 0, n.h + 3, 0);
+    part(g, new T.SphereGeometry(0.5), gm, 0, n.h + 6, 0);
+    for (let k = 0; k < 3; k++) {
+      const m = part(g, new T.TorusGeometry(1, 0.08, 6, 32), new T.MeshBasicMaterial({ color: 0xa78bfa, transparent: true }), 0, n.h + 5, 0, { x: 1.571 });
+      anim.push(t => {
+        const p = (t / 1500 + k / 3) % 1;
+        m.scale.setScalar(0.5 + p * 5);
+        m.material.opacity = 1 - p;
+      });
+    }
+  } else if (id === 'CCTV') {
+    [-1, 1].forEach(s => {
+      part(g, C(0.15, 3), gm, s * (w / 2 + 1), 1.5, d / 2);
+      const c = new T.Group();
+      c.position.set(s * (w / 2 + 1), 3.2, d / 2);
+      part(c, B(0.9, 0.5, 0.5), dm, 0, 0, 0.3);
+      part(c, new T.SphereGeometry(0.15), new T.MeshBasicMaterial({ color: 0xef4444 }), 0, 0, 0.6);
+      g.add(c);
+      anim.push(t => { c.rotation.y = Math.sin(t / 900 + s) * 0.8; });
+    });
+    part(g, B(w - 1, 0.4, d - 1), gm, 0, h + 0.2, 0);
+  } else if (id === 'ISP') {
+    part(g, C(0.15, 3), gm, 0, h + 1.5, 0);
+    part(g, new T.SphereGeometry(1.5, 16, 8, 0, 6.283, 0, 1.571), gm, 0, h + 3, 0, { x: -0.9 });
+    blink(part(g, new T.SphereGeometry(0.3), new T.MeshBasicMaterial({ color: 0x22d3a0 }), w / 2 - 0.5, h + 0.3, 0), 250);
+  } else if (z) {
+    house();
+  }
+}
+
+const hit = [];
+N.forEach(n => {
+  const g = new T.Group();
+  g.position.set(n.p[0], 0, n.p[1]);
+  n.lift = n.id === 'TNK' ? 3 : 0;
+  const geo = n.cyl ? new T.CylinderGeometry(n.cyl[0], n.cyl[0], n.cyl[1] - n.lift, 28) : new T.BoxGeometry(...n.z);
+  n.h = n.cyl ? n.cyl[1] : n.z[1];
+  n.r = n.cyl ? n.cyl[0] : Math.max(n.z[0], n.z[2]) / 2;
+  n.mat = new T.MeshStandardMaterial({ color: 0x34445f, roughness: 0.6, metalness: 0.2, emissive: ST.ok, emissiveIntensity: 0.25 });
+
+  const m = new T.Mesh(geo, n.mat);
+  m.position.y = (n.h + n.lift) / 2;
+  m.userData.node = n.id;
+  g.add(m);
+  hit.push(m);
+
+  const ln = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: COL[n.type] }));
+  ln.position.y = (n.h + n.lift) / 2;
+  g.add(ln);
+
+  n.sm = n.sn.map((s, i) => {
+    const a = i / n.sn.length * 6.283 + 0.6;
+    const rr = n.r + 1.8;
+    const sm = new T.Mesh(new T.SphereGeometry(0.6, 12, 12), new T.MeshBasicMaterial({ color: ST.ok }));
+    sm.position.set(Math.cos(a) * rr, n.h * 0.4 + (i % 2) * 1.4, Math.sin(a) * rr);
+    sm.userData = { node: n.id, si: i };
+    g.add(sm);
+    hit.push(sm);
+    return sm;
+  });
+
+  n.sl = n.sn.map((s, i) => {
+    const l = document.createElement('div');
+    l.className = 'lbl s';
+    l.textContent = sid(n, i) + ' ' + s[0];
+    l.onclick = () => pick(n.id, i);
+    stage.appendChild(l);
+    return l;
+  });
+
+  n.ring = new T.Mesh(new T.RingGeometry(n.r + 3, n.r + 3.6, 48), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide }));
+  n.ring.rotation.x = -Math.PI / 2;
+  n.ring.position.y = 0.12;
+  n.ring.visible = false;
+  g.add(n.ring);
+
+  n.bc = new T.Mesh(new T.ConeGeometry(1.3, 3, 4), new T.MeshBasicMaterial({ color: ST.fault }));
+  n.bc.rotation.x = Math.PI;
+  n.bc.visible = false;
+  g.add(n.bc);
+
+  deco(n, g);
+  n.g = g;
+  scene.add(g);
+
+  n.top = new T.Vector3(n.p[0], n.h + 2.5, n.p[1]);
+  n.el = document.createElement('div');
+  n.el.className = 'lbl';
+  n.el.innerHTML = '<i></i>' + n.name;
+  n.el.onclick = () => pick(n.id);
+  stage.appendChild(n.el);
+});
+
+E.forEach(e => {
+  const a = nb[e.a], b = nb[e.b];
+  const A = new T.Vector3(a.p[0], a.h * 0.8, a.p[1]);
+  const Bv = new T.Vector3(b.p[0], b.h * 0.8, b.p[1]);
+  const M = A.clone().lerp(Bv, 0.5);
+  M.y = Math.max(A.y, Bv.y) + 5 + (e.t === 'network' ? 2 : 0) + (e.t === 'water' ? -2 : 0);
+  e.c = new T.QuadraticBezierCurve3(A, M, Bv);
+  e.mat = new T.MeshBasicMaterial({ color: COL[e.t], transparent: true, opacity: 0.85 });
+  e.tube = new T.Mesh(new T.TubeGeometry(e.c, 40, 0.22, 6), e.mat);
+  e.tube.userData.edge = e.id;
+  e.pl = new T.Mesh(new T.SphereGeometry(0.5, 8, 8), new T.MeshBasicMaterial({ color: 0xffffff }));
+  e.o = Math.random();
+  scene.add(e.tube, e.pl);
+  hit.push(e.tube);
+});
+
+// ---- State & UI ----
+function fly(t, d) {
+  const dir = new T.Vector3(0.5, 0.65, 0.75).normalize();
+  tw = { t: 0, fp: cam.position.clone(), ft: ctl.target.clone(), tp: t.clone().add(dir.multiplyScalar(d)), tt: t.clone() };
+}
+
+function zoom(f) {
+  const o = cam.position.clone().sub(ctl.target);
+  const l = Math.min(200, Math.max(4, o.length() * f));
+  cam.position.copy(ctl.target.clone().add(o.setLength(l)));
+}
+
+function pick(id, si = -1) {
+  if (nb[id].on === false) setView('all');
+  st.sel = id;
+  st.selE = null;
+  st.selS = si >= 0 ? id + si : null;
+  const n = nb[id];
+  N.forEach(x => {
+    x.ring.visible = x === n;
+    x.el.classList.toggle('sel', x === n);
+  });
+  if (si >= 0) {
+    const v = new T.Vector3();
+    n.sm[si].getWorldPosition(v);
+    fly(v, 13);
+  } else {
+    fly(new T.Vector3(n.p[0], n.h / 2, n.p[1]), n.cyl ? 30 : 26);
+  }
+  render(si);
+}
+
+function pickE(id) {
+  if (eb[id].on === false) setView('all');
+  st.selE = id;
+  st.sel = null;
+  st.selS = null;
+  N.forEach(x => {
+    x.ring.visible = false;
+    x.el.classList.remove('sel');
+  });
+  fly(eb[id].c.getPoint(0.5), 30);
+  render();
+}
+
+function vis() {
+  const v = st.view, u = new Set();
+  E.forEach(e => {
+    e.on = v === 'all' || e.t === v;
+    if (e.on && v !== 'all') { u.add(e.a); u.add(e.b); }
+  });
+  N.forEach(n => {
+    n.on = v === 'all' || u.has(n.id) || n.type === v;
+  });
+}
+
+function apply(sc) {
+  st.sc = sc;
+  st.tm = new Date().toTimeString().slice(0, 5);
+  tms.forEach(clearTimeout);
+  tms = [];
+  N.forEach(n => { n.s = 'ok'; n.ss = n.sn.map(() => 'ok'); });
+  E.forEach(e => { e.s = 'ok'; });
+
+  const mark = (l, v) => (l || []).forEach(k => {
+    const [i, j] = k.split(':');
+    nb[i].ss[+j] = v;
+  });
+  if (sc) {
+    mark(sc.warn, 'risk');
+    mark(sc.sens, 'fault');
+  }
+  N.forEach(n => {
+    if (n.ss.includes('fault')) n.s = 'fault';
+    else if (n.ss.includes('risk')) n.s = 'risk';
+  });
+
+  const q = N.filter(n => n.s === 'fault').map(n => n.id);
+  const seen = new Set(q);
+  while (q.length) {
+    const c = q.shift();
+    E.filter(e => e.a === c).forEach(e => {
+      e.s = 'risk';
+      const t = nb[e.b];
+      if (!seen.has(t.id)) {
+        seen.add(t.id);
+        if (t.s === 'ok') t.s = 'risk';
+        q.push(t.id);
+      }
+    });
+  }
+
+  vis();
+  N.forEach(n => {
+    n.el.querySelector('i').style.background = hx(BLK[n.s]);
+    n.bc.visible = n.s === 'fault';
+    n.sl.forEach((l, i) => l.classList.toggle('bad', n.ss[i] === 'fault'));
+  });
+
+  fi = -1;
+  render();
+  upd();
+
+  if (sc) {
+    const f = faults();
+    if (f.length) {
+      pick(f[0][0], f[0][1]);
+      toast('fault', `<b>Defect found: ${f.map(([i, j]) => sid(nb[i], j) + ' ' + nb[i].sn[j][0]).join(', ')}</b><br>${nb[f[0][0]].zone}<br>${sc.msg}`);
+    }
+    (sc.up || []).forEach(([mins, text]) => {
+      tms.push(setTimeout(() => toast('risk', `<b>Upcoming (${mins} min)</b><br>${text}`), Math.min(8000, mins * 250)));
+    });
+  }
+}
+
+function upd() {
+  const m = $('#mon');
+  if (!st.sc || !st.alerts) {
+    m.style.display = 'none';
+    return;
+  }
+  m.style.display = '';
+  const f = faults();
+  const n0 = nb[f[0][0]];
+  const t = Math.round(N.reduce((a, n) => a + dmg(n), 0) / N.length);
+  m.className = 'bad';
+  m.innerHTML = `<b>MONITOR ALERT · ${n0.zone}</b><br>` +
+    `<b>Fault location:</b> ${n0.name}<br>` +
+    `<b>Faulty sensor(s):</b> ${f.map(([i, j]) => sid(nb[i], j) + ' ' + nb[i].sn[j][0]).join(', ')}<br>` +
+    `<b>Estimated campus damage:</b> ${t}%<div class="bar"><i style="width:${t}%"></i></div>` +
+    `<b>Affected blocks:</b> ${N.filter(n => n.s !== 'ok' && n.on !== false).map(n => `${n.name} (${n.s === 'fault' ? 'FAULT' : 'AT RISK'}, ${dmg(n)}%)`).join('; ')}`;
+}
+
+function render(si = -1) {
+  let h = '';
+  const sc = st.sc;
+  if (!sc && !st.sel && !st.selE) {
+    h += '<div class="ok msg">All systems operational. No immediate risks.<br><small>Recommended action: continue monitoring.</small></div>';
+  }
+  if (sc && st.alerts) {
+    h += `<div class="al"><b>${sc.title}</b><small>${st.tm}</small><p>${sc.msg}</p>` +
+      (sc.act && sc.act.length ? `<b>Recommended actions</b><ul>${sc.act.map(x => `<li>${x}</li>`).join('')}</ul>` : '') +
+      (sc.up && sc.up.length ? `<b>Upcoming warnings</b>` + sc.up.map(([m, u]) => `<div class="up">+${m} min: ${u}</div>`).join('') : '') +
+      `<b>Defective sensors</b>` +
+      faults().map(([i, j]) => `<div class="cn fault" data-sn="${i}:${j}"><u>${sid(nb[i], j)} ${nb[i].sn[j][0]}</u>: ${nb[i].sn[j][3]} ${nb[i].sn[j][2]}<br><small>${nb[i].name} · ${nb[i].zone}</small></div>`).join('') +
+      `</div>`;
+  }
+  if (st.sel) {
+    const n = nb[st.sel];
+    h += `<h3>${n.name}${ST_TXT(n)}</h3><div>${n.desc}</div>` +
+      `<div class="sub">Location: ${n.zone}</div>` +
+      `<div class="sub">Block damage: <b style="color:${dmg(n) ? 'var(--ft)' : 'inherit'}">${dmg(n)}%</b></div>` +
+      `<div class="sub">Sensors</div><table>` +
+      n.sn.map((s, i) => `<tr class="${i === si ? 'fl' : ''}" data-sn="${n.id}:${i}" style="cursor:pointer"><td><span class="dt" style="background:${hx(DOT[n.ss[i]])}"></span>${sid(n, i)} ${s[0]}</td><td><b data-v="${n.id}:${i}">${val(n, i)}</b> ${s[2]}</td></tr>`).join('') +
+      `</table><div class="sub">Connections</div>`;
+    const cl = (e, o, up) => `<div class="cn ${e.s}" data-ge="${e.id}">${up ? 'Fed by' : 'Feeds'} <u data-go="${o}">${nb[o].name}</u><br><small>${e.l}<br>${NAME[e.t]} · ${STX[e.s]}</small></div>`;
+    h += E.filter(e => e.b === n.id).map(e => cl(e, e.a, 1)).join('') + E.filter(e => e.a === n.id).map(e => cl(e, e.b, 0)).join('');
+    if (n.s !== 'ok') {
+      h += `<div class="fix"><b>Recommended action</b><br>${n.s === 'fault' ? n.fix : 'Upstream problem. Watch this component and prepare backup.'}</div>`;
+    }
+  } else if (st.selE) {
+    const e = eb[st.selE];
+    h += `<h3>${e.l} (${e.id})<span class="b ${e.s}">${STX[e.s]}</span></h3>` +
+      `<div class="cn ${e.s}"><u data-go="${e.a}">${nb[e.a].name}</u> feeds <u data-go="${e.b}">${nb[e.b].name}</u></div>` +
+      (e.s === 'fault' ? '<div class="fix"><b>Recommended action</b><br>Inspect this link for a break or tripped breaker, then restore the feed.</div>'
+        : e.s === 'risk' ? '<div class="fix">Upstream fault. This link may lose supply.</div>' : '');
+  }
+  $('#panel').innerHTML = h;
+  $('#panel').style.display = h ? '' : 'none';
+}
+
+function mk(k) {
+  const [i, j] = k.split(':');
+  const n = nb[i], s = n.sn[j];
+  const lag = { [i]: 0 }, q = [i];
+  while (q.length) {
+    const c = q.shift();
+    E.filter(e => e.a === c).forEach(e => {
+      if (lag[e.b] === undefined) {
+        lag[e.b] = lag[c] + 8;
+        q.push(e.b);
+      }
+    });
+  }
+  return {
+    id: 'd',
+    name: 'Custom',
+    sens: [k],
+    title: `${sid(n, j)} ${s[0]} fault`,
+    msg: `${n.name} reports ${s[3]} ${s[2]} (normal ${s[1]} ${s[2]}).`,
+    act: [n.fix],
+    up: Object.keys(lag).filter(x => x !== i).sort((a, b) => lag[a] - lag[b]).map(x => [lag[x], `${nb[x].name} (${nb[x].zone}) is affected.`])
+  };
+}
+
+const cs = $('#cs');
+const dl = $('#dl');
+
+function buildLists() {
+  const v = st.view, ns = N.filter(n => n.on !== false);
+  cs.innerHTML = '<option value="">No defect (all normal)</option>' +
+    '<optgroup label="Defects">' + SC.filter(x => v === 'all' || x.sys === v).map(x => `<option value="${x.id}">${x.name}</option>`).join('') + '</optgroup>' +
+    '<optgroup label="Single sensor">' + ns.flatMap(n => n.sn.map((q, i) => `<option value="${n.id}:${i}">${sid(n, i)} ${q[0]}</option>`)).join('') + '</optgroup>';
+  dl.innerHTML = '';
+  ['Electricity', 'Water supply', 'Network', 'Cooling'].forEach(t => dl.insertAdjacentHTML('beforeend', `<option value="${t}">`));
+  ns.forEach(n => {
+    [n.name, n.zone].forEach(t => dl.insertAdjacentHTML('beforeend', `<option value="${t}">`));
+    n.sn.forEach((q, i) => dl.insertAdjacentHTML('beforeend', `<option value="${sid(n, i)} ${q[0]}">`));
+  });
+  E.filter(e => e.on !== false).forEach(e => dl.insertAdjacentHTML('beforeend', `<option value="${e.l} (${e.id})">`));
+  cs.value = st.sc ? (SC.includes(st.sc) ? st.sc.id : st.sc.sens[0]) : '';
+}
+
+function setView(v) {
+  st.view = v;
+  vis();
+  if (st.sc && faults().every(([i]) => nb[i].on === false)) apply(null);
+  if (st.sel && nb[st.sel].on === false) st.sel = null;
+  if (st.selE && eb[st.selE].on === false) st.selE = null;
+  N.forEach(x => {
+    x.ring.visible = x.id === st.sel;
+    x.el.classList.toggle('sel', x.id === st.sel);
+  });
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  buildLists();
+  render();
+  const vs = N.filter(n => n.on !== false);
+  const cx = vs.reduce((a, n) => a + n.p[0], 0) / vs.length;
+  const cz = vs.reduce((a, n) => a + n.p[1], 0) / vs.length;
+  const r = Math.max(...vs.map(n => Math.hypot(n.p[0] - cx, n.p[1] - cz)));
+  fly(new T.Vector3(cx, 3, cz), Math.max(32, r * 1.9 + 14));
+}
+
+// ---- Events ----
+$('#panel').onclick = e => {
+  const sn = e.target.closest('[data-sn]');
+  if (sn) { const [i, k] = sn.dataset.sn.split(':'); return pick(i, +k); }
+  const g = e.target.closest('[data-go]');
+  if (g) return pick(g.dataset.go);
+  const c = e.target.closest('[data-ge]');
+  if (c) pickE(c.dataset.ge);
+};
+
+$('#zi').onclick = () => zoom(0.7);
+$('#zo').onclick = () => zoom(1.4);
+$('#rs').onclick = () => {
+  tw = { t: 0, fp: cam.position.clone(), ft: ctl.target.clone(), tp: HOME.p.clone(), tt: HOME.t.clone() };
+  st.sel = st.selE = st.selS = null;
+  N.forEach(x => { x.ring.visible = false; x.el.classList.remove('sel'); });
+  render();
+};
+$('#ar').onclick = e => {
+  ctl.autoRotate = !ctl.autoRotate;
+  e.target.classList.toggle('on', ctl.autoRotate);
+};
+$('#fs').onclick = () => {
+  const f = faults();
+  if (!f.length) return toast('ok', 'No defective sensors found. All sensors are normal.');
+  fi = (fi + 1) % f.length;
+  pick(f[fi][0], f[fi][1]);
+};
+$('#al').onclick = e => {
+  st.alerts = !st.alerts;
+  e.target.classList.toggle('on', st.alerts);
+  upd();
+  render();
+};
+$('#gear').onclick = () => $('#left').classList.toggle('open');
+cs.onchange = () => {
+  const v = cs.value;
+  apply(!v ? null : SC.find(s => s.id === v) || mk(v));
+};
+
+['sensors', 'names'].forEach(k => {
+  const b = document.createElement('button');
+  b.className = 'chip on';
+  b.textContent = k === 'sensors' ? 'Sensors' : 'Sensor names';
+  b.onclick = () => {
+    st.lay[k] = !st.lay[k];
+    b.classList.toggle('on', st.lay[k]);
+  };
+  $('#layers').appendChild(b);
+});
+
+[['all', 'All systems'], ['power', 'Electricity'], ['water', 'Water'], ['network', 'Network'], ['cooling', 'Cooling']].forEach(([k, t]) => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (k === 'all' ? ' on' : '');
+  b.dataset.v = k;
+  b.textContent = t;
+  if (COL[k]) b.style.borderColor = '#' + COL[k].toString(16);
+  b.onclick = () => setView(k);
+  $('#views').appendChild(b);
+});
+
+$('#q').onchange = e => {
+  const v = e.target.value.toLowerCase().trim();
+  if (!v) return;
+  let r = null;
+  const kt = { 'water supply': 'water', water: 'water', network: 'network', electricity: 'power', power: 'power', cooling: 'cooling' }[v];
+  if (kt) { setView(kt); return; }
+  N.forEach(n => n.sn.forEach((s, i) => {
+    if (!r && (sid(n, i) + ' ' + s[0]).toLowerCase().includes(v)) r = [n.id, i];
+  }));
+  if (!r) {
+    const ed = E.find(x => (x.l + ' (' + x.id + ')').toLowerCase().includes(v));
+    if (ed) return pickE(ed.id);
+    const n = N.find(x => (x.name + ' ' + x.zone + ' ' + x.id).toLowerCase().includes(v));
+    if (n) r = [n.id, -1];
+  }
+  r ? pick(r[0], r[1]) : toast('', `No location found for "${e.target.value}".`);
+};
+
+const rc = new T.Raycaster(), mv = new T.Vector2();
+let dn = null;
+R.domElement.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY]; });
+R.domElement.addEventListener('pointerup', e => {
+  if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) return;
+  const rb0 = R.domElement.getBoundingClientRect();
+  mv.set((e.clientX - rb0.left) / W * 2 - 1, -((e.clientY - rb0.top) / H) * 2 + 1);
+  rc.setFromCamera(mv, cam);
+  const h = rc.intersectObjects(hit.filter(o => o.visible && (!o.userData.node || nb[o.userData.node].on !== false)))
+    .find(x => x.object.userData.node || x.object.userData.edge);
+  if (!h) return;
+  const u = h.object.userData;
+  u.edge ? pickE(u.edge) : pick(u.node, u.si === undefined ? -1 : u.si);
+});
+
+setInterval(() => {
+  document.querySelectorAll('[data-v]').forEach(el => {
+    const [i, k] = el.dataset.v.split(':');
+    el.textContent = val(nb[i], +k);
+  });
+}, 1000);
+
+function size() {
+  W = stage.clientWidth || window.innerWidth;
+  H = stage.clientHeight || window.innerHeight;
+  R.setSize(W, H);
+  cam.aspect = W / H;
+  cam.updateProjectionMatrix();
+}
+if (window.ResizeObserver) new ResizeObserver(size).observe(stage);
+addEventListener('resize', size);
+size();
+
+// ---- Render Loop ----
+let last = performance.now();
+const v3 = new T.Vector3();
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (tw) {
+    tw.t += dt / 1.1;
+    const k = 1 - Math.pow(1 - Math.min(1, tw.t), 3);
+    cam.position.lerpVectors(tw.fp, tw.tp, k);
+    ctl.target.lerpVectors(tw.ft, tw.tt, k);
+    if (tw.t >= 1) tw = null;
+  }
+
+  ctl.update();
+  anim.forEach(f => f(now));
+  const p = Math.sin(now / 260) * 0.5 + 0.5;
+
+  N.forEach(n => {
+    n.g.visible = n.on !== false;
+    n.mat.color.setHex(BLK[n.s]);
+    n.mat.emissive.setHex(BLK[n.s]);
+    n.mat.emissiveIntensity = n.s === 'fault' ? 0.25 + 0.6 * p : n.s === 'risk' ? 0.35 : 0.2;
+
+    n.sm.forEach((s, i) => {
+      s.visible = !!st.lay.sensors;
+      const q = n.ss[i];
+      s.material.color.setHex(DOT[q]);
+      s.scale.setScalar(q === 'fault' ? 1.3 + 0.5 * p : st.selS === n.id + i ? 1.6 : 1);
+      const l = n.sl[i];
+      if (n.on === false || !s.visible || !st.lay.names) {
+        l.style.display = 'none';
+        return;
+      }
+      s.getWorldPosition(v3);
+      const d = cam.position.distanceTo(v3);
+      v3.project(cam);
+      l.style.display = (v3.z > 1 || (d > 40 && q === 'ok')) ? 'none' : 'block';
+      l.style.left = ((v3.x * 0.5 + 0.5) * W) + 'px';
+      l.style.top = ((-v3.y * 0.5 + 0.5) * H) + 'px';
+    });
+
+    n.bc.position.y = n.h + 3 + Math.sin(now / 200);
+    n.bc.rotation.y = now / 400;
+
+    v3.copy(n.top).project(cam);
+    const o = v3.z > 1 || n.on === false;
+    n.el.style.display = o ? 'none' : 'block';
+    n.el.style.left = ((v3.x * 0.5 + 0.5) * W) + 'px';
+    n.el.style.top = ((-v3.y * 0.5 + 0.5) * H) + 'px';
+  });
+
+  E.forEach(e => {
+    const visEdge = !!st.lay[e.t] && e.on !== false;
+    e.tube.visible = e.pl.visible = visEdge;
+    const c = e.s === 'ok' ? COL[e.t] : ST[e.s];
+    e.mat.color.setHex(c);
+    e.mat.opacity = e.s === 'fault' ? 0.35 + 0.65 * p : 0.85;
+    if (e.s === 'fault') {
+      e.pl.visible = visEdge && Math.random() > 0.7;
+    } else {
+      e.o = (e.o + dt * (e.s === 'risk' ? 0.12 : 0.3)) % 1;
+    }
+    e.pl.position.copy(e.c.getPoint(e.o));
+  });
+
+  R.render(scene, cam);
+}
+
+apply(null);
+buildLists();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+```[cite: 1]
+
+### Key Improvements Made
+* **Removed dead/legacy code:** Stripped out unused prototype blocks (`SC_OLD`, `apply_old`, `pick_old`, `render_old`, stray `0` expressions, and duplicate event handlers) that shadowed active functions[cite: 1].
+* **Connected scenario warnings & actions:** Hooked up `sc.act` (recommended actions) and `sc.up` (upcoming warnings and timed toast alerts) so they display cleanly in the side panel and alert notifications when a defect scenario is active[cite: 1].
+* **Fixed sensor selection state:** Ensured `st.selS` resets cleanly when viewing a connection or resetting the camera so sensor spheres don't stay scaled up unexpectedly[cite: 1].
+
+Would you like to connect this frontend to a live backend/MQTT/WebSocket sensor stream or add any new campus blocks or fault scenarios?
